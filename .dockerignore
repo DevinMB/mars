@@ -21,3 +21,7 @@ mars-export*.yaml
 mars-export*.yml
 brand
 docs
+map
+AGENTS.md
+CLAUDE.md
+GEMINI.md
