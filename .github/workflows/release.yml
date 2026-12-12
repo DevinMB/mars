@@ -34,7 +34,7 @@ jobs:
           --build-arg MARS_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           --label org.opencontainers.image.source="https://github.com/$REPO"
           --label org.opencontainers.image.revision="$SHA"
-          -t "$IMAGE:sha-$SHA" -t "$IMAGE:main" .
+          -t "$IMAGE:sha-$SHA" -t "$IMAGE:sha-${SHA:0:7}" -t "$IMAGE:main" .
       # A release with fixable high or critical vulnerabilities is never pushed.
       - name: Scan
         run: >
@@ -48,6 +48,7 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker push "$IMAGE:sha-$SHA"
+          docker push "$IMAGE:sha-${SHA:0:7}"
           docker push "$IMAGE:main"
           echo "### Console" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-$SHA")\`" >> "$GITHUB_STEP_SUMMARY"
@@ -83,7 +84,7 @@ jobs:
           --label org.opencontainers.image.source="https://github.com/$REPO"
           --label org.opencontainers.image.revision="$SHA"
           --label io.mars.connectors="$(tr -d '[:space:]' < flink/connectors.image)"
-          -t "$IMAGE:sha-$SHA" -t "$IMAGE:main" flink
+          -t "$IMAGE:sha-$SHA" -t "$IMAGE:sha-${SHA:0:7}" -t "$IMAGE:main" flink
       - name: Scan
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
@@ -92,6 +93,7 @@ jobs:
       - name: Push
         run: |
           docker push "$IMAGE:sha-$SHA"
+          docker push "$IMAGE:sha-${SHA:0:7}"
           docker push "$IMAGE:main"
           echo "### Flink" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-$SHA")\`" >> "$GITHUB_STEP_SUMMARY"
