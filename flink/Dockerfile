@@ -7,6 +7,7 @@ FROM flink:2.2.1-java17
 ARG FLINK_KAFKA_VERSION=5.0.0-2.2
 ARG KAFKA_CLIENTS_VERSION=3.9.2
 ARG MAVEN_CENTRAL=https://repo1.maven.org/maven2
+ARG MAVEN_MIRROR=https://maven-central.storage-download.googleapis.com/maven2
 
 USER root
 
@@ -17,13 +18,18 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Kafka connector + its client. Fetched at build time, verified non-empty.
+# Retries + mirror fallback prevent transient Maven Central 429s on shared CI runners.
 RUN set -eux; \
-    curl -fsSL -o /opt/flink/lib/flink-connector-kafka.jar \
-      "${MAVEN_CENTRAL}/org/apache/flink/flink-connector-kafka/${FLINK_KAFKA_VERSION}/flink-connector-kafka-${FLINK_KAFKA_VERSION}.jar"; \
-    curl -fsSL -o /opt/flink/lib/kafka-clients.jar \
-      "${MAVEN_CENTRAL}/org/apache/kafka/kafka-clients/${KAFKA_CLIENTS_VERSION}/kafka-clients-${KAFKA_CLIENTS_VERSION}.jar"; \
-    test -s /opt/flink/lib/flink-connector-kafka.jar; \
-    test -s /opt/flink/lib/kafka-clients.jar
+    fetch_jar() { \
+      rel="$1"; out="$2"; \
+      curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$out" "${MAVEN_CENTRAL}/${rel}" \
+        || curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors -o "$out" "${MAVEN_MIRROR}/${rel}"; \
+      test -s "$out"; \
+    }; \
+    fetch_jar "org/apache/flink/flink-connector-kafka/${FLINK_KAFKA_VERSION}/flink-connector-kafka-${FLINK_KAFKA_VERSION}.jar" \
+      /opt/flink/lib/flink-connector-kafka.jar; \
+    fetch_jar "org/apache/kafka/kafka-clients/${KAFKA_CLIENTS_VERSION}/kafka-clients-${KAFKA_CLIENTS_VERSION}.jar" \
+      /opt/flink/lib/kafka-clients.jar
 
 # The Prometheus reporter already sits in /opt/flink/plugins/metrics-prometheus and
 # is picked up by Flink's plugin loader, so it needs no copy onto the classpath.

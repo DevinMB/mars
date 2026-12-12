@@ -15,7 +15,8 @@ set -euo pipefail
 VERSION="${1:-2.2.1}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$HERE/flink/jars"
-BASE="https://repo1.maven.org/maven2/org/apache/flink"
+BASE="${MAVEN_CENTRAL:-https://repo1.maven.org/maven2}/org/apache/flink"
+MIRROR="${MAVEN_MIRROR:-https://maven-central.storage-download.googleapis.com/maven2}/org/apache/flink"
 
 # The confluent registry format is the one most Avro-on-Kafka setups use; plain
 # avro is for topics written without a registry.
@@ -29,13 +30,14 @@ echo "Fetching Flink $VERSION formats into flink/jars/"
 
 for a in "${ARTIFACTS[@]}"; do
   jar="$a-$VERSION.jar"
-  url="$BASE/$a/$VERSION/$jar"
+  rel="$a/$VERSION/$jar"
   if [ -f "$OUT/$jar" ]; then
     echo "  $jar already here"
     continue
   fi
   echo "  $jar"
-  curl -fsSL "$url" -o "$OUT/$jar.part"
+  curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "$BASE/$rel" -o "$OUT/$jar.part" \
+    || curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "$MIRROR/$rel" -o "$OUT/$jar.part"
   mv "$OUT/$jar.part" "$OUT/$jar"
 done
 
