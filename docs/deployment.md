@@ -84,9 +84,10 @@ as an upgrade step: it deletes persistent volumes.
 
 Every merge to `main` builds the console and Flink images once, scans them with
 Trivy, and pushes them to GHCR as `ghcr.io/devinmb/mars-console` and
-`ghcr.io/devinmb/mars-flink`, tagged `sha-<commit>`. A release with fixable high or
-critical vulnerabilities is not pushed. The Flink image contains the connector
-JARs from the image pinned in `flink/connectors.image`.
+`ghcr.io/devinmb/mars-flink`, tagged `sha-<commit>`, `sha-<7-char-commit>`, and
+`main`. A release with fixable high or critical vulnerabilities is not pushed.
+The Flink image contains the connector JARs from the image pinned in
+`flink/connectors.image`.
 
 To run a released image instead of a local build, pin it by digest in `.env`:
 
