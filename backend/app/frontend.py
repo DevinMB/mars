@@ -15,7 +15,7 @@ def mount_frontend(app: FastAPI, directory: Path) -> None:
         try:
             candidate = (root / full_path).resolve()
         except (OSError, RuntimeError, ValueError):
-            raise HTTPException(status_code=404, detail="Not found")
+            raise HTTPException(status_code=404, detail="Not found") from None
         if not candidate.is_relative_to(root):
             raise HTTPException(status_code=404, detail="Not found")
         if full_path and candidate.is_file():

@@ -51,7 +51,11 @@ def test_create_user_generates_a_password(capsys, _isolated):
     out = capsys.readouterr().out
     assert "username: operator" in out
 
-    password = next(l.split("password:")[1].strip() for l in out.splitlines() if "password:" in l)
+    password = next(
+        line.split("password:")[1].strip()
+        for line in out.splitlines()
+        if "password:" in line
+    )
     users = _users(_isolated)
     assert len(users) == 1
     assert auth.verify_password(users[0].password_hash, password)
@@ -78,7 +82,11 @@ def test_reset_password_recovers_a_locked_out_install(capsys, _isolated):
 
     assert admin.main(["reset-password", "admin"]) == 0
     out = capsys.readouterr().out
-    password = next(l.split("password:")[1].strip() for l in out.splitlines() if "password:" in l)
+    password = next(
+        line.split("password:")[1].strip()
+        for line in out.splitlines()
+        if "password:" in line
+    )
 
     user = _users(_isolated)[0]
     assert auth.verify_password(user.password_hash, password)
@@ -117,7 +125,11 @@ def test_issue_and_revoke_token(capsys, _isolated):
 
     assert admin.main(["issue-token", "ci", "--name", "deploy"]) == 0
     out = capsys.readouterr().out
-    token = next(l.strip() for l in out.splitlines() if l.strip().startswith(auth.TOKEN_PREFIX))
+    token = next(
+        line.strip()
+        for line in out.splitlines()
+        if line.strip().startswith(auth.TOKEN_PREFIX)
+    )
 
     with _isolated() as s:
         assert auth.verify_api_token(s, token) is not None

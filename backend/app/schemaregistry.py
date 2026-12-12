@@ -172,7 +172,7 @@ def columns_from_schema(schema_text: str) -> tuple[list[Column], list[str]]:
     try:
         schema = json.loads(schema_text)
     except (TypeError, ValueError) as exc:
-        raise RegistryError(f"The registry returned something that is not a schema: {exc}")
+        raise RegistryError(f"The registry returned something that is not a schema: {exc}") from exc
 
     if not isinstance(schema, dict) or schema.get("type") != "record":
         raise RegistryError(

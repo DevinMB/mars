@@ -428,7 +428,11 @@ class FlinkClusterClient:
                         # The first line only says it could not; the innermost
                         # cause says why.
                         lines = trace.strip().splitlines()
-                        causes = [l.removeprefix("Caused by: ") for l in lines if l.startswith("Caused by:")]
+                        causes = [
+                            line.removeprefix("Caused by: ")
+                            for line in lines
+                            if line.startswith("Caused by:")
+                        ]
                         raise RuntimeError((causes[-1] if causes else lines[0])[:300])
                     return
                 await asyncio.sleep(delay)
@@ -515,7 +519,6 @@ class FlinkClusterClient:
 
         out: list[VertexHealth] = []
         for v in vertices:
-            m = v.get("metrics", {})
             out.append(
                 VertexHealth(
                     id=v.get("id", ""),

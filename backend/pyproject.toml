@@ -1,0 +1,20 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+# High-signal correctness and hygiene checks only; intentionally excludes
+# stylistic rules (e.g. FastAPI Depends-in-defaults B008) to avoid churn.
+select = [
+    "F",       # Pyflakes: unused imports/vars, undefined names, stray f-strings
+    "E7",      # Statement/comparison bugs and ambiguous names
+    "E9",      # Runtime syntax/IO errors
+    "W6",      # Deprecated syntax
+    "B904",    # Explicit exception chaining inside except blocks
+    "ASYNC",   # Blocking calls inside async functions
+    "RUF017",  # Quadratic list summation
+]
+ignore = [
+    "E701",    # Allow concise single-line statements in tests/helpers
+    "E702",
+]

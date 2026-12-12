@@ -11,7 +11,7 @@ from app.models import CatalogEntry, Job
 
 
 def kafka_source(topic: str, group: str | None) -> str:
-    opts = [f"  'connector' = 'kafka'", f"  'topic' = '{topic}'"]
+    opts = ["  'connector' = 'kafka'", f"  'topic' = '{topic}'"]
     if group:
         opts.append(f"  'properties.group.id' = '{group}'")
     return "CREATE TABLE IF NOT EXISTS `t` (\n  `doc` STRING\n) WITH (\n" + ",\n".join(opts) + "\n)"

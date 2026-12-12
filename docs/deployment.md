@@ -14,7 +14,10 @@ ssh -L 8080:127.0.0.1:8080 -L 8081:127.0.0.1:8081 user@your-server
 
 Open `http://localhost:8080`. For shared access, put an HTTPS reverse proxy in
 front of the console and set `MARS_SESSION_COOKIE_SECURE=true` in `.env`. Configure
-request limits and login rate limiting at the proxy. MARS has no built-in login throttle.
+request limits and login rate limiting at the proxy. MARS includes a bounded
+per-process login rate limiter ([`security.py`](../backend/app/security.py)),
+not a distributed limiter; enforce edge limits at the proxy when exposing the
+console beyond localhost.
 Trust forwarded headers only from that proxy.
 
 If the proxy runs on another host or in a container, explicitly choose a reachable

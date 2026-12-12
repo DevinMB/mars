@@ -14,7 +14,7 @@ from .auth import ensure_admin_user
 from .frontend import mount_frontend
 from .security import install_browser_security
 from .seeding import seed_examples
-from .db import Base, engine, session_scope
+from .db import session_scope
 from .migrations import upgrade_to_head
 from .deps import (
     get_cluster,

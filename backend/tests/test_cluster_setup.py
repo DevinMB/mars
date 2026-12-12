@@ -49,7 +49,11 @@ def test_state_volume_is_kept():
 
 def test_published_ports_require_an_explicit_bind_address():
     services = _rendered()["services"]
-    ports = sum((services[s]["ports"] for s in ("jobmanager", "taskmanager", "sql-gateway")), [])
+    ports = [
+        port
+        for service in ("jobmanager", "taskmanager", "sql-gateway")
+        for port in services[service]["ports"]
+    ]
     assert ports and all("TARGET_BIND_ADDRESS:?" in p for p in ports)
     assert not any("127.0.0.1" in p for p in ports)
 
