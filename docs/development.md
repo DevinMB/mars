@@ -1,8 +1,11 @@
 # Development
 
-Use Python 3.12 and Node.js 24 LTS. Start a Flink cluster only when exercising submission;
+Use Python 3.12+ and Node.js 24 LTS. Start a Flink cluster only when exercising submission;
 unit tests and the fixture-backed browser checks do not need one.
 
+CI tests the backend on Python 3.12 (the minimum supported version), while
+`backend/Dockerfile` tracks the current official `python:3.x-slim` image via
+Dependabot so console images receive upstream security updates automatically.
 Node is used to build the frontend; the deployed console serves the built files
 from Python. Keep the Node major in `backend/Dockerfile` and
 `.github/workflows/ci.yml` aligned. Dependabot excludes Docker Node major upgrades
@@ -32,7 +35,12 @@ For a local backend connected to Docker, set `MARS_FLINK_REST_URL` and
 
 ```bash
 cd backend
+ruff check app tests
 python -m pytest tests --ignore=tests/integration
+```
+
+```bash
+python -I map/_tools/links.py .
 ```
 
 ```bash

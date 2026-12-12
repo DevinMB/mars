@@ -16,7 +16,6 @@ from ..deps import (
     get_cluster,
     get_registry,
     get_secret_store,
-    get_submitter,
     get_targets,
     require_writer,
 )
@@ -64,7 +63,7 @@ from ..schemas import (
 from ..routes.ai import _row as ai_row
 from ..routes.ai import config_for as ai_config
 from ..secrets import SecretStore
-from ..submitter import JobSubmitter, SubmissionError
+from ..submitter import SubmissionError
 from ..targets import TargetRegistry, UnknownTargetError
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])

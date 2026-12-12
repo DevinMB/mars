@@ -86,7 +86,7 @@ async def list_targets(
             return {"reachable": False}
 
     live = await asyncio.gather(*(probe(t) for t in rows))
-    return [_out(db, t, l) for t, l in zip(rows, live)]
+    return [_out(db, t, info) for t, info in zip(rows, live)]
 
 
 @router.get("/setup", response_model=ClusterSetupOut)

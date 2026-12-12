@@ -5,6 +5,7 @@ Requires the MARS stack and a reachable CouchDB. Run with:
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -138,10 +139,11 @@ async def test_job_with_secrets_runs_and_writes(db, store, registry, couch_db):
         state = o.state if o else None
         if o and o.is_terminal:
             break
-        time.sleep(2)
+        await asyncio.sleep(2)
     assert state == "FINISHED", f"job ended in state {state}"
 
-    docs = httpx.get(f"{COUCH}/{couch_db}", auth=(COUCH_USER, COUCH_PASS), timeout=30).json()
+    async with httpx.AsyncClient(auth=(COUCH_USER, COUCH_PASS), timeout=30) as client:
+        docs = (await client.get(f"{COUCH}/{couch_db}")).json()
     assert docs["doc_count"] == 25, docs
 
     # Stored records must never have absorbed the resolved credentials.
