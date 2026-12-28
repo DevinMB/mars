@@ -2,10 +2,10 @@
 #
 # Everything is baked in at build time. Nothing is downloaded when a container
 # starts, so a cold boot does not depend on Maven Central or GitHub being up.
-FROM flink:2.2.1-java17
+FROM flink:2.2.2-java17
 
-ARG FLINK_KAFKA_VERSION=5.0.0-2.2
-ARG KAFKA_CLIENTS_VERSION=3.9.2
+ARG FLINK_KAFKA_VERSION=5.1.0-2.2
+ARG KAFKA_CLIENTS_VERSION=4.2.2
 ARG MAVEN_CENTRAL=https://repo1.maven.org/maven2
 ARG MAVEN_MIRROR=https://maven-central.storage-download.googleapis.com/maven2
 
