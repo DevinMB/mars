@@ -12,8 +12,9 @@
 #   ./scripts/fetch-formats.sh [flink-version]
 set -euo pipefail
 
-VERSION="${1:-2.2.1}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEFAULT_VERSION="$(sed -nE 's/^FROM flink:([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$HERE/flink/Dockerfile" | head -1)"
+VERSION="${1:-${DEFAULT_VERSION:-2.2.2}}"
 OUT="$HERE/flink/jars"
 BASE="${MAVEN_CENTRAL:-https://repo1.maven.org/maven2}/org/apache/flink"
 MIRROR="${MAVEN_MIRROR:-https://maven-central.storage-download.googleapis.com/maven2}/org/apache/flink"

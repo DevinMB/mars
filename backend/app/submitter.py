@@ -457,13 +457,15 @@ class JobSubmitter:
                 continue
             if o is None:
                 # The cluster has forgotten it -- a restart with no HA storage, or
-                # history expiry. Do not claim it is still running.
+                # history expiry. Do not claim it is still running, but keep any
+                # earlier crash reason instead of overwriting it.
                 run.state = RunState.FAILED.value
                 run.ended_at = run.ended_at or utcnow()
-                run.error_summary = (
-                    "Flink no longer knows about this job. It was most likely lost "
-                    "when the cluster restarted."
-                )
+                if not run.error_summary:
+                    run.error_summary = (
+                        "Flink no longer knows about this job. It was most likely lost "
+                        "when the cluster restarted."
+                    )
                 changed += 1
                 continue
 
