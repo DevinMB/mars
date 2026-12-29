@@ -132,6 +132,7 @@ class Scheduler:
                     # Jobs that name no target run on the default one.
                     await submitter.refresh_states(db, target_name=None)
             except Exception as exc:
+                db.rollback()
                 log.warning("Could not reconcile target '%s': %s", target.name, exc)
 
     def _should_fire(self, db, sched: Schedule, job: Job) -> bool:
