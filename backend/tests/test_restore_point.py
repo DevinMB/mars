@@ -164,6 +164,90 @@ async def test_reconcile_survives_a_failed_checkpoint_lookup(db):
     assert run.checkpoint_path == CHECKPOINT
 
 
+@pytest.mark.asyncio
+async def test_reconcile_commits_checkpoints_when_another_job_is_restarting(db):
+    """Regression: a RESTARTING job previously assigned _fetch_failure()'s
+    (summary, detail) tuple to run.error_summary, crashing db.commit() with
+    SQLite ProgrammingError and rolling back checkpoint updates for every job."""
+    from app.cluster import JobDetail
+
+    healthy = _job(db)
+    healthy_run = _run(db, healthy, state=RunState.RUNNING.value, flink_job_id="a" * 32)
+    flaky = Job(name="buoys_latest", sql_text="s", catalog_refs="[]")
+    db.add(flaky)
+    db.flush()
+    flaky_run = _run(db, flaky, state=RunState.RUNNING.value, flink_job_id="b" * 32)
+    db.commit()
+
+    class WithException(FakeCluster):
+        async def job_detail(self, job_id):
+            return JobDetail(
+                overview=JobOverview(job_id=job_id, name="x", state="RESTARTING"),
+                exception="java.lang.RuntimeException: sink unreachable\n  at Foo.bar(Foo.java:1)",
+            )
+
+    ack_ms = int(NOW.timestamp() * 1000)
+    cluster = WithException(
+        {"a" * 32: "RUNNING", "b" * 32: "RESTARTING"},
+        {"a" * 32: (CHECKPOINT, ack_ms)},
+    )
+    await _submitter(cluster).refresh_states(db)
+
+    db.expire_all()
+    assert healthy_run.checkpoint_path == CHECKPOINT
+    assert flaky_run.state == RunState.RESTARTING.value
+    assert flaky_run.restarts == 1
+    assert flaky_run.error_summary == "java.lang.RuntimeException: sink unreachable"
+    assert "Foo.bar" in (flaky_run.error_detail or "")
+
+
+@pytest.mark.asyncio
+async def test_reconcile_rolls_back_failed_target_so_other_targets_still_commit(db):
+    """A DB error while reconciling one target must roll back the session so
+    subsequent targets do not fail with PendingRollbackError."""
+    from app.models import Target
+    from app.scheduler import Scheduler
+
+    default = Target(name="local", flink_rest_url="http://a:8081", gateway_url="http://a:8083",
+                     is_default=True, enabled=True)
+    remote = Target(name="mars-b", flink_rest_url="http://b:8081", gateway_url="http://b:8083",
+                    is_default=False, enabled=True)
+    db.add_all([default, remote])
+    job_b = Job(name="buoys_hourly", sql_text="s", catalog_refs="[]", target_name="mars-b")
+    db.add(job_b)
+    db.flush()
+    run_b = _run(db, job_b, state=RunState.RUNNING.value, flink_job_id="b" * 32)
+    db.commit()
+
+    class PoisoningSubmitter:
+        async def refresh_states(self, session, target_name=...):
+            # Trigger a real SQLite IntegrityError that puts the session into
+            # PendingRollback state unless the caller rolls back.
+            session.add(Target(name="local", flink_rest_url="http://x", gateway_url="http://y"))
+            session.commit()
+
+    ack_ms = int(NOW.timestamp() * 1000)
+    ok_submitter = _submitter(FakeCluster({"b" * 32: "RUNNING"}, {"b" * 32: (CHECKPOINT, ack_ms)}))
+
+    class FakeTargets:
+        def ensure_default(self, session):
+            return default
+
+        def all_enabled(self, session):
+            return [default, remote]
+
+        def submitter(self, target):
+            return PoisoningSubmitter() if target.name == "local" else ok_submitter
+
+    class NoopSubmitter:
+        def expire_stale_submissions(self, session):
+            return 0
+
+    await Scheduler(NoopSubmitter(), FakeTargets())._reconcile(db)
+    db.expire_all()
+    assert run_b.checkpoint_path == CHECKPOINT
+
+
 # -- the supervisor -------------------------------------------------------------
 
 

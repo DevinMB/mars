@@ -474,7 +474,13 @@ class JobSubmitter:
                 # soon as the cluster has an exception to give us.
                 run.restarts += 1
                 if not run.error_summary:
-                    run.error_summary = await self._fetch_failure(db, run.flink_job_id)
+                    summary, detail = await self._fetch_failure(
+                        db, run.flink_job_id
+                    )
+                    run.error_summary = summary
+                    if detail and not run.error_detail:
+                        run.error_detail = detail
+                changed += 1
 
             if new_state != run.state:
                 run.state = new_state
