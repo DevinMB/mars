@@ -200,6 +200,14 @@ async def test_reconcile_commits_checkpoints_when_another_job_is_restarting(db):
     assert flaky_run.error_summary == "java.lang.RuntimeException: sink unreachable"
     assert "Foo.bar" in (flaky_run.error_detail or "")
 
+    # If the cluster later restarts and forgets the job, keep its real crash reason.
+    cluster.jobs, cluster.checkpoints = {}, {}
+    await _submitter(cluster).refresh_states(db)
+    db.expire_all()
+    assert flaky_run.state == RunState.FAILED.value
+    assert flaky_run.error_summary == "java.lang.RuntimeException: sink unreachable"
+    assert "Foo.bar" in (flaky_run.error_detail or "")
+
 
 @pytest.mark.asyncio
 async def test_reconcile_rolls_back_failed_target_so_other_targets_still_commit(db):
