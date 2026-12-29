@@ -38,7 +38,7 @@ def req(method: str, url: str, body: dict | None = None, headers: dict | None = 
         resp = conn.getresponse()
         raw = resp.read().decode(errors="replace")
         if resp.status >= 400:
-            raise RuntimeError(f"HTTP {resp.status} {method} {url}: {raw[:500]}")
+            raise RuntimeError(f"HTTP {resp.status} {method} {url}: {raw[:4000]}")
         return json.loads(raw) if raw else {}
     finally:
         conn.close()
@@ -125,7 +125,7 @@ def main() -> None:
     kafka_job = submit_pipeline("kafka_echo", [
         f"""CREATE TABLE obs_in (
             station_id STRING,
-            stream STRING,
+            `stream` STRING,
             ts BIGINT,
             val DOUBLE
         ) WITH (
@@ -138,7 +138,7 @@ def main() -> None:
         )""",
         f"""CREATE TABLE obs_out (
             station_id STRING,
-            stream STRING,
+            `stream` STRING,
             ts BIGINT,
             val DOUBLE
         ) WITH (
@@ -147,7 +147,7 @@ def main() -> None:
             'properties.bootstrap.servers' = '{KAFKA}',
             'format' = 'json'
         )""",
-        "INSERT INTO obs_out SELECT station_id, stream, ts, val FROM obs_in",
+        "INSERT INTO obs_out SELECT station_id, `stream`, ts, val FROM obs_in",
     ])
 
     # 2. MiniBatch + Rank + GroupAggregate + LEFT JOIN -> CouchDB sink (buoys_latest shape).
@@ -157,7 +157,7 @@ def main() -> None:
         "SET 'table.exec.mini-batch.size' = '100'",
         f"""CREATE TABLE obs_src (
             station_id STRING,
-            stream STRING,
+            `stream` STRING,
             ts BIGINT,
             val DOUBLE
         ) WITH (
@@ -195,9 +195,9 @@ def main() -> None:
         )""",
         """INSERT INTO latest_sink
         WITH latest_obs AS (
-            SELECT station_id, stream, ts, val FROM (
-                SELECT station_id, stream, ts, val,
-                       ROW_NUMBER() OVER (PARTITION BY station_id, stream ORDER BY ts DESC) AS rn
+            SELECT station_id, `stream`, ts, val FROM (
+                SELECT station_id, `stream`, ts, val,
+                       ROW_NUMBER() OVER (PARTITION BY station_id, `stream` ORDER BY ts DESC) AS rn
                 FROM obs_src
             ) WHERE rn = 1
         ),
